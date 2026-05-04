@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Controle e Gestão · S&OE</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg-dark:      #0D1B2A;
+  --bg-mid:       #1B2A3B;
+  --bg-card:      #162032;
+  --accent-blue:  #1E90FF;
+  --accent-green: #00C896;
+  --accent-orange:#FF8C00;
+  --accent-red:   #FF3B3B;
+  --accent-yellow:#FFD700;
+  --accent-teal:  #00B4D8;
+  --white:        #FFFFFF;
+  --light-gray:   #C8D6E5;
+  --mid-gray:     #8899AA;
+  --header-row:   #0A3D62;
+  --row-alt:      #1A2940;
+  --border:       #2A4060;
+  --input-yellow: #FFD700;
+}
+html { font-size: 14px; }
+body {
+  background: var(--bg-dark);
+  color: var(--white);
+  font-family: 'Segoe UI', 'Calibri', Arial, sans-serif;
+  min-height: 100vh;
+}
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ─── LAYOUT ─── */
+.app-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ─── TOP BAR ─── */
+.topbar {
+  background: var(--bg-dark);
+  border-bottom: 2px solid var(--accent-blue);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  gap: 12px;
+}
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-logo .brand {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.topbar-logo .sector {
+  font-size: 0.75rem;
+  color: var(--mid-gray);
+  font-style: italic;
+}
+.topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.78rem;
+  color: var(--mid-gray);
+}
+.topbar-meta span { white-space: nowrap; }
+.topbar-meta .highlight { color: var(--accent-teal); font-weight: 600; }
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary   { background: var(--accent-blue);   color: #fff; }
+.btn-success   { background: var(--accent-green);  color: #0D1B2A; }
+.btn-warning   { background: var(--accent-orange); color: #fff; }
+.btn-danger    { background: var(--accent-red);    color: #fff; }
+.btn-yellow    { background: var(--accent-yellow); color: #0D1B2A; }
+.btn-outline   { background: transparent; color: var(--accent-teal); border: 1px solid var(--accent-teal); }
+.btn:hover     { filter: brightness(1.15); transform: translateY(-1px); }
+.btn:active    { transform: translateY(0); }
+.btn-sm        { padding: 5px 10px; font-size: 0.75rem; }
+
+/* ─── TABS ─── */
+.tabs-bar {
+  background: var(--bg-mid);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  padding: 0 24px;
+}
+.tab-btn {
+  padding: 12px 20px;
+  background: transparent;
+  border: none;
+  color: var(--mid-gray);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab-btn:hover  { color: var(--light-gray); }
+.tab-btn.active { color: var(--white); border-bottom-color: var(--accent-blue); }
+.tab-content { display: none; padding: 20px 24px; }
+.tab-content.active { display: block; }
+
+/* ─── SECTION HEADER ─── */
+.section-header {
+  background: var(--bg-mid);
+  border-left: 4px solid var(--accent-blue);
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  border-radius: 0 6px 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-header h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-teal);
+  letter-spacing: 0.3px;
+}
+.section-header .section-sub {
+  font-size: 0.75rem;
+  color: var(--mid-gray);
+  font-style: italic;
+}
+
+/* ─── KPI GRID ─── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+.kpi-card {
+  background: var(--bg-card);
+  border-radius: 10px;
+  padding: 16px 18px;
+  border-top: 3px solid var(--accent-blue);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  opacity: 0.06;
+  background: var(--accent-blue);
+  transform: translate(20px, -20px);
+}
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-card .kpi-label {
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+.kpi-card .kpi-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--accent-blue);
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+.kpi-card .kpi-unit {
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+}
+.kpi-card .kpi-delta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.kpi-card .kpi-delta.up   { color: var(--accent-green); }
+.kpi-card .kpi-delta.down { color: var(--accent-red); }
+.kpi-card .kpi-delta.warn { color: var(--accent-yellow); }
+
+/* Variantes de cor */
+.kpi-green  { border-top-color: var(--accent-green);  }
+.kpi-green  .kpi-value { color: var(--accent-green); }
+.kpi-red    { border-top-color: var(--accent-red);    }
+.kpi-red    .kpi-value { color: var(--accent-red); }
+.kpi-orange { border-top-color: var(--accent-orange); }
+.kpi-orange .kpi-value { color: var(--accent-orange); }
+.kpi-yellow { border-top-color: var(--accent-yellow); }
+.kpi-yellow .kpi-value { color: var(--accent-yellow); }
+.kpi-teal   { border-top-color: var(--accent-teal);   }
+.kpi-teal   .kpi-value { color: var(--accent-teal); }
+
+/* ─── ALERT TABLE ─── */
+.alert-table-wrap {
+  background: var(--bg-card);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.alert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.alert-table thead tr {
+  background: var(--header-row);
+}
+.alert-table thead th {
+  padding: 10px 12px;
+  color: var(--accent-teal);
+  font-weight: 700;
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 1px solid var(--border);
+}
+.alert-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.alert-table tbody tr:nth-child(even) { background: var(--row-alt); }
+.alert-table tbody tr:hover { background: var(--bg-mid); }
+.alert-table tbody td {
+  padding: 9px 12px;
+  vertical-align: middle;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge-red    { background: rgba(255,59,59,0.2);  color: var(--accent-red); }
+.badge-orange { background: rgba(255,140,0,0.2);  color: var(--accent-orange); }
+.badge-yellow { background: rgba(255,215,0,0.2);  color: var(--accent-yellow); }
+.badge-green  { background: rgba(0,200,150,0.2);  color: var(--accent-green); }
+.badge-blue   { background: rgba(30,144,255,0.2); color: var(--accent-blue); }
+
+/* ─── DATA TABLE ─── */
+.data-table-wrap {
+  background: var(--bg-card);
+  border-radius: 10px;
+  overflow: auto;
+  margin-bottom: 20px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 900px;
+}
+.data-table thead tr { background: var(--header-row); }
+.data-table thead th {
+  padding: 10px 12px;
+  color: var(--accent-teal);
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table tbody tr { border-bottom: 1px solid var(--border); }
+.data-table tbody tr:nth-child(even) { background: var(--row-alt); }
+.data-table tbody tr:hover { background: var(--bg-mid); }
+.data-table tbody td {
+  padding: 8px 12px;
+  text-align: center;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tbody td.left { text-align: left; }
+.data-table tfoot tr { background: var(--header-row); }
+.data-table tfoot td {
+  padding: 8px 12px;
+  font-weight: 700;
+  color: var(--accent-yellow);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+/* ─── INPUTS FORM ─── */
+.inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.input-group label {
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.input-group input,
+.input-group select {
+  background: var(--bg-mid);
+  border: 1px solid var(--border);
+  color: var(--white);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+.input-group input:focus,
+.input-group select:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+.input-group input[type="number"] { text-align: right; }
+.input-editable {
+  background: rgba(255,215,0,0.08) !important;
+  border-color: var(--accent-yellow) !important;
+  color: var(--accent-yellow) !important;
+}
+.input-editable:focus { border-color: var(--accent-yellow) !important; }
+
+/* ─── SCENARIO PANEL ─── */
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.scenario-card {
+  background: var(--bg-card);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.scenario-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.scenario-card.recommended {
+  border-color: var(--accent-yellow);
+  box-shadow: 0 0 0 2px rgba(255,215,0,0.3);
+}
+.scenario-header {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.scenario-header h3 { font-size: 0.9rem; font-weight: 700; }
+.scenario-body { padding: 0 16px 16px; }
+.scenario-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.scenario-metric:last-child { border-bottom: none; }
+.scenario-metric .s-label { color: var(--mid-gray); }
+.scenario-metric .s-value { font-weight: 700; }
+.scenario-inputs { padding: 12px 16px; background: rgba(0,0,0,0.2); }
+.scenario-inputs label {
+  font-size: 0.7rem;
+  color: var(--mid-gray);
+  display: block;
+  margin-bottom: 3px;
+}
+.scenario-inputs input {
+  width: 100%;
+  background: var(--bg-mid);
+  border: 1px solid var(--accent-yellow);
+  color: var(--accent-yellow);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+.scenario-inputs input:focus { outline: none; border-color: var(--accent-blue); }
+
+/* ─── CHART CONTAINER ─── */
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.chart-card {
+  background: var(--bg-card);
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.chart-card h4 {
+  font-size: 0.82rem;
+  color: var(--accent-teal);
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.chart-card canvas { max-height: 240px; }
+
+/* ─── PROGRESS BAR ─── */
+.progress-bar-wrap { margin-bottom: 8px; }
+.progress-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+  margin-bottom: 3px;
+}
+.progress-bar {
+  height: 8px;
+  background: var(--bg-mid);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+/* ─── UPLOAD ZONE ─── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-card);
+  margin-bottom: 20px;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent-blue);
+  background: rgba(30,144,255,0.05);
+}
+.upload-zone .upload-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.upload-zone p { color: var(--mid-gray); font-size: 0.85rem; }
+.upload-zone strong { color: var(--accent-blue); }
+#file-input { display: none; }
+
+/* ─── FOOTER ─── */
+.footer {
+  background: var(--bg-mid);
+  border-top: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+  margin-top: auto;
+}
+
+/* ─── RECOMMENDATION BOX ─── */
+.rec-box {
+  background: rgba(255,215,0,0.06);
+  border: 1px solid rgba(255,215,0,0.3);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.rec-box h3 {
+  font-size: 0.85rem;
+  color: var(--accent-yellow);
+  font-weight: 700;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.rec-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  align-items: flex-start;
+}
+.rec-row .rec-label {
+  color: var(--mid-gray);
+  font-weight: 600;
+  min-width: 180px;
+  flex-shrink: 0;
+}
+.rec-row .rec-value { color: var(--white); }
+.rec-row .rec-value.highlight { color: var(--accent-yellow); font-weight: 700; }
+.rec-row .rec-value.danger    { color: var(--accent-red);    font-weight: 700; }
+.rec-row .rec-value.success   { color: var(--accent-green);  font-weight: 700; }
+
+/* ─── TOAST ─── */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg-mid);
+  border: 1px solid var(--accent-green);
+  color: var(--white);
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  z-index: 9999;
+  display: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1200px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .scenario-grid { grid-template-columns: 1fr; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .inputs-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .inputs-grid { grid-template-columns: 1fr; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 10px; }
+  .topbar-meta { display: none; }
+}
+
+/* ─── PRINT ─── */
+@media print {
+  .topbar-actions, .tabs-bar, .btn, .upload-zone { display: none !important; }
+  body { background: white; color: black; }
+  .kpi-card { border: 1px solid #ccc; background: #f9f9f9; }
+  .kpi-card .kpi-value { color: #1E90FF; }
+}
+
+/* EXTRA */
+.sec-hdr-red{border-left-color:var(--accent-red)!important}
+.sec-hdr-green{border-left-color:var(--accent-green)!important}
+.sec-hdr-yellow{border-left-color:var(--accent-yellow)!important}
+.sec-hdr-orange{border-left-color:var(--accent-orange)!important}
+.sec-hdr-teal{border-left-color:var(--accent-teal)!important}
+.sec-hdr-purple{border-left-color:#A78BFA!important}
+.neg{color:var(--accent-red);font-weight:700}
+.pos{color:var(--accent-green);font-weight:700}
+.warn-val{color:var(--accent-yellow);font-weight:700}
+.inp-yellow{background:rgba(255,215,0,.07)!important;border:1px solid var(--accent-yellow)!important;color:var(--accent-yellow)!important;padding:5px 8px;border-radius:4px;font-size:.78rem;width:100%;outline:none}
+.inp-yellow:focus{border-color:var(--accent-orange)!important}
+.inp-note{font-size:.65rem;color:var(--accent-yellow);font-style:italic;margin-top:2px}
+.formula-box{background:rgba(0,180,216,.06);border:1px solid rgba(0,180,216,.2);border-radius:6px;padding:8px 12px;font-size:.72rem;color:var(--accent-teal);font-style:italic;margin-bottom:12px}
+@keyframes pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent-green);animation:pulse 2s infinite;margin-right:4px;vertical-align:middle}
+.kpi-grid-5{grid-template-columns:repeat(5,1fr)!important}
+.kpi-grid-4{grid-template-columns:repeat(4,1fr)!important}
+.kpi-grid-6{grid-template-columns:repeat(6,1fr)!important}
+.chart-card.full{grid-column:span 2}
+.sc-hdr{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff}
+.sc-hdr h3{font-size:.85rem;font-weight:800}
+.sc-body{padding:0 14px 12px}
+.sc-metric{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:.76rem}
+.sc-metric:last-child{border-bottom:none}
+.sc-metric .s-lbl{color:var(--mid-gray)}
+.sc-metric .s-val{font-weight:700}
+.sc-inputs{padding:10px 14px;background:rgba(0,0,0,.2)}
+.sc-inputs label{font-size:.66rem;color:var(--mid-gray);display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.3px}
+.rec-box{background:var(--bg-card);border:1px solid var(--accent-yellow);border-radius:9px;padding:16px 20px;margin-bottom:14px}
+.rec-box h3{font-size:.82rem;color:var(--accent-yellow);font-weight:800;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px}
+.rec-box p{font-size:.8rem;color:var(--light-gray);line-height:1.6}
+.rec-meta{display:flex;gap:20px;margin-top:10px;flex-wrap:wrap}
+.rec-item{display:flex;flex-direction:column}
+.r-lbl{font-size:.65rem;color:var(--mid-gray);text-transform:uppercase}
+.r-val{font-size:1rem;font-weight:800;color:var(--accent-yellow)}
+.legend-row{display:flex;gap:16px;font-size:.7rem;color:var(--mid-gray);margin-bottom:8px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-line{width:24px;height:3px;flex-shrink:0}
+.footer{background:var(--bg-mid);border-top:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;font-size:.68rem;color:var(--mid-gray)}
+.footer strong{color:var(--light-gray)}
+.mt10{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-logo">
+    <div>
+      <div class="brand">&#9881;&#65039; PAINEL DE CONTROLE E GESTÃO — S&amp;OE</div>
+      <div class="sector">Especialista de Planejamento · Siderurgia</div>
+    </div>
+  </div>
+  <div class="topbar-meta">
+    <span>Semana: <span class="highlight" id="meta-semana">—</span></span>
+    <span>Data/Hora: <span class="highlight" id="meta-dt">—</span></span>
+    <span>SKUs: <span class="highlight" id="meta-skus">0</span></span>
+    <span>Alertas: <span class="highlight" style="color:var(--accent-red)" id="meta-alerts">0</span></span>
+    <span><span class="live-dot"></span>LIVE</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="triggerImport()">&#128229; Importar Excel</button>
+    <button class="btn btn-success" onclick="exportExcel()">&#128228; Exportar Excel</button>
+    <button class="btn btn-outline" onclick="exportXLSModel()">&#128203; Modelo XLS</button>
+    <button class="btn btn-warning" onclick="exportPDF()">&#128424;&#65039; Exportar PDF</button>
+    <button class="btn btn-danger" onclick="clearCurrentTab()">&#128465;&#65039; Limpar Inputs</button>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="importFile(event)">
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs-bar">
+  <button class="tab-btn active" data-tab="exec" onclick="switchTab('exec')">&#128202; Painel Executivo</button>
+  <button class="tab-btn" data-tab="inputs" onclick="switchTab('inputs')">&#128229; Inputs</button>
+  <button class="tab-btn" data-tab="proj" onclick="switchTab('proj')">&#128200; Projeção de Estoque</button>
+  <button class="tab-btn" data-tab="sim" onclick="switchTab('sim')">&#9881;&#65039; Simulador de Cenários</button>
+  <button class="tab-btn" data-tab="comp" onclick="switchTab('comp')">&#128269; Comparativo</button>
+</nav>
+
+<!-- ═══ ABA: PAINEL EXECUTIVO ═══ -->
+<div class="tab-content active" id="tab-exec">
+
+  <div class="section-header">
+    <h2>&#128202; INDICADORES-CHAVE DA SEMANA <span class="live-dot"></span></h2>
+    <span class="section-sub">Calculados automaticamente a partir dos inputs</span>
+  </div>
+
+  <div class="kpi-grid kpi-grid-5" id="kpi-row1">
+    <div class="kpi-card" id="kc-devprod">
+      <div class="kpi-label">Desvio Produção vs Plan.</div>
+      <div class="kpi-value" id="kpi-devprod">—</div>
+      <div class="kpi-unit">Toneladas</div>
+      <div class="kpi-delta" id="kpi-devprod-d">vs planejado</div>
+    </div>
+    <div class="kpi-card" id="kc-demna">
+      <div class="kpi-label">Demanda Não Atendida</div>
+      <div class="kpi-value" id="kpi-demna">—</div>
+      <div class="kpi-unit">Toneladas</div>
+      <div class="kpi-delta warn" id="kpi-demna-d">Semana atual</div>
+    </div>
+    <div class="kpi-card kpi-yellow" id="kc-cob">
+      <div class="kpi-label">Cobertura Média (dias)</div>
+      <div class="kpi-value" id="kpi-cob">—</div>
+      <div class="kpi-unit">Dias</div>
+      <div class="kpi-delta warn">Meta: 15 dias</div>
+    </div>
+    <div class="kpi-card kpi-teal" id="kc-est">
+      <div class="kpi-label">Estoque Disponível (t)</div>
+      <div class="kpi-value" id="kpi-est">—</div>
+      <div class="kpi-unit">Toneladas</div>
+      <div class="kpi-delta">Posição atual</div>
+    </div>
+    <div class="kpi-card" id="kc-ns">
+      <div class="kpi-label">Nível de Serviço Real</div>
+      <div class="kpi-value" id="kpi-ns">—</div>
+      <div class="kpi-unit">Fill Rate</div>
+      <div class="kpi-delta" id="kpi-ns-d">Meta: 97%</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid kpi-grid-5" id="kpi-row2">
+    <div class="kpi-card" id="kc-ader">
+      <div class="kpi-label">Aderência Programação</div>
+      <div class="kpi-value" id="kpi-ader">—</div>
+      <div class="kpi-unit">Prod. Real / Plan.</div>
+      <div class="kpi-delta">Sem. atual</div>
+    </div>
+    <div class="kpi-card" id="kc-risk">
+      <div class="kpi-label">SKUs em Risco Stockout</div>
+      <div class="kpi-value" id="kpi-risk">—</div>
+      <div class="kpi-unit">SKUs</div>
+      <div class="kpi-delta down">Próx. 4 semanas</div>
+    </div>
+    <div class="kpi-card kpi-orange" id="kc-ei">
+      <div class="kpi-label">Estoque Ideal (t)</div>
+      <div class="kpi-value" id="kpi-ei">—</div>
+      <div class="kpi-unit">ES + EC</div>
+      <div class="kpi-delta warn">Cenário balanceado</div>
+    </div>
+    <div class="kpi-card" id="kc-gap">
+      <div class="kpi-label">GAP Est. Real vs Ideal</div>
+      <div class="kpi-value" id="kpi-gap">—</div>
+      <div class="kpi-unit">Toneladas</div>
+      <div class="kpi-delta">Déficit/Excesso</div>
+    </div>
+    <div class="kpi-card kpi-green" id="kc-ent">
+      <div class="kpi-label">Entrada Projetada (t)</div>
+      <div class="kpi-value" id="kpi-ent">—</div>
+      <div class="kpi-unit">OPRO+OPLA+TRANSF</div>
+      <div class="kpi-delta up">Próx. 4 semanas</div>
+    </div>
+  </div>
+
+  <!-- Alertas -->
+  <div class="section-header sec-hdr-red mt10">
+    <h2>&#128680; ALERTA DE DESVIOS — PRINCIPAIS PONTOS DE ATENÇÃO DA SEMANA</h2>
+    <span class="section-sub">Gerado automaticamente · <span id="alert-count">0</span> ocorrências</span>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-alerts">
+      <thead><tr>
+        <th style="text-align:left">Categoria</th><th style="text-align:left">Centro</th>
+        <th>GPM</th><th>GPP</th><th>Cód. SKU</th>
+        <th style="text-align:left">Descrição SKU</th><th>Família</th><th>Bitola</th>
+        <th>Desvio Identificado</th><th>Impacto (t)</th><th>Urgência</th>
+        <th style="text-align:left">Ação Recomendada</th><th>Prazo</th><th>Status</th>
+      </tr></thead>
+      <tbody id="tbody-alerts">
+        <tr><td colspan="14" style="color:var(--mid-gray);padding:20px;text-align:center">Importe os dados para visualizar alertas</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Posição de Estoque -->
+  <div class="section-header sec-hdr-yellow mt10">
+    <h2>&#128230; POSIÇÃO DE ESTOQUE POR SKU — COBERTURA ATUAL vs. IDEAL</h2>
+    <span class="section-sub">ES = Z·σ·√LT | EC = Dem.Diária·LT/2 | EI = ES + EC</span>
+  </div>
+  <div class="formula-box">
+    <strong>Fórmulas:</strong> ES = Z·σ·√LT_meses &nbsp;|&nbsp; EC = Dem.Diária·LT/2 &nbsp;|&nbsp; EI = ES + EC &nbsp;|&nbsp; Cobertura = EI / (Dem/30)
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-estoque" style="min-width:1500px">
+      <thead><tr>
+        <th>Centro</th><th>GPM</th><th>GPP</th><th>Cód. SKU</th>
+        <th style="text-align:left">Descrição SKU</th><th>Família</th>
+        <th>Est. Livre Total (t)</th><th>Entradas Proj. (t)</th>
+        <th>Dem. Méd. Diária (t)</th>
+        <th>Cob. Atual (dias)</th><th>Cob. Ideal (dias)</th><th>GAP (dias)</th>
+        <th>ES (t)</th><th>EC (t)</th><th>Est. Ideal (t)</th><th>Status</th>
+      </tr></thead>
+      <tbody id="tbody-estoque">
+        <tr><td colspan="16" style="color:var(--mid-gray);padding:20px;text-align:center">Importe os dados para visualizar posição de estoque</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="section-header sec-hdr-green mt10">
+    <h2>&#128200; VISÃO GRÁFICA EXECUTIVA</h2>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h4>&#127981; Produção Real vs Planejada — Últimas Semanas (t)</h4>
+      <canvas id="chart-prod"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>&#128202; Cobertura de Estoque por Família (dias)</h4>
+      <canvas id="chart-cob"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>&#9889; SKUs em Alerta por Urgência</h4>
+      <canvas id="chart-alerta"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>&#127919; Nível de Serviço Fill Rate (%) — Meta 97%</h4>
+      <canvas id="chart-ns"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ ABA: INPUTS ═══ -->
+<div class="tab-content" id="tab-inputs">
+
+  <div class="section-header">
+    <h2>&#128229; BASE DE DADOS — INPUTS DO PLANEJAMENTO</h2>
+    <span class="section-sub">Campos editáveis — altere e clique em Recalcular</span>
+  </div>
+
+  <div class="upload-zone" id="dropzone" onclick="triggerImport()"
+    ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+    <div class="upload-icon">&#128193;</div>
+    <p>Arraste o arquivo Excel aqui ou <strong>clique para selecionar</strong></p>
+    <p style="margin-top:6px;font-size:.7rem">Estrutura: Centro · GPM · GPP · Código SKU · Descrição · Família · Lead Time · Lote Mín. · Demanda Histórica</p>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="btn btn-primary btn-sm" onclick="triggerImport()">&#128229; Importar Excel</button>
+    <button class="btn btn-success btn-sm" onclick="exportExcel()">&#128228; Exportar Excel</button>
+    <button class="btn btn-outline btn-sm" onclick="exportXLSModel()">&#128203; Modelo XLS</button>
+    <button class="btn btn-warning btn-sm" onclick="exportPDF()">&#128424;&#65039; Exportar PDF</button>
+    <button class="btn btn-danger btn-sm" onclick="clearCurrentTab()">&#128465;&#65039; Limpar Inputs</button>
+    <button class="btn btn-yellow btn-sm" onclick="recalcAll()">&#128260; Recalcular</button>
+  </div>
+  <p class="inp-note" style="margin-bottom:10px">&#128249; Campos em amarelo são editáveis — altere diretamente na tabela</p>
+
+  <!-- Tabela 1: Parâmetros SKU -->
+  <div class="section-header sec-hdr-orange">
+    <h2>&#9881;&#65039; PARÂMETROS DE PLANEJAMENTO POR SKU</h2>
+    <span class="section-sub">Lead Time · Lote Mínimo · Demanda Histórica</span>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-params" style="min-width:1200px">
+      <thead><tr>
+        <th>Centro</th><th>GPM</th><th>GPP</th><th>Cód. SKU</th>
+        <th style="text-align:left">Descrição SKU</th><th>Família</th>
+        <th>Lead Time (dias)</th><th>Lote Mín. Família (t)</th><th>Lote Mín. Bitola (t)</th>
+        <th>Dem. Méd. Histórica Mês (t)</th>
+      </tr></thead>
+      <tbody id="tbody-params">
+        <tr><td colspan="10" style="color:var(--mid-gray);padding:20px;text-align:center">Importe o arquivo Excel para preencher esta tabela</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tabela 2: Posição Estoque -->
+  <div class="section-header sec-hdr-teal mt10">
+    <h2>&#127981; POSIÇÃO DE ESTOQUE E ENTRADAS PROJETADAS</h2>
+    <span class="section-sub">Estoque Disponível = Livre − Remessa · Entrada = OPRO + OPLA + TRANSF</span>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-pos" style="min-width:1600px">
+      <thead><tr>
+        <th>Centro</th><th>GPM</th><th>GPP</th><th>Cód. SKU</th>
+        <th style="text-align:left">Descrição SKU</th><th>Família</th>
+        <th>Est. Livre (t)</th><th>Remessa (t)</th><th>Est. Disponível (t)</th>
+        <th>OPRO (t)</th><th>OPLA (t)</th><th>Transf. Entrada (t)</th>
+        <th>Entrada Proj. Total (t)</th><th>Cob. Atual (dias)</th><th>Status</th>
+      </tr></thead>
+      <tbody id="tbody-pos">
+        <tr><td colspan="15" style="color:var(--mid-gray);padding:20px;text-align:center">Importe o arquivo Excel para preencher esta tabela</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tabela 3: Produção -->
+  <div class="section-header sec-hdr-green mt10">
+    <h2>&#128297; PRODUÇÃO PLANEJADA vs REAL — HISTÓRICO SEMANAL</h2>
+    <span class="section-sub">S0 = semana atual · anteriores = realizadas · futuras = planejadas</span>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-prod" style="min-width:1800px">
+      <thead><tr>
+        <th>Centro</th><th>GPM</th><th>GPP</th><th>Cód. SKU</th>
+        <th style="text-align:left">Descrição SKU</th>
+        <th>Prod. Plan S0 (t)</th><th>Prod. Plan S1 (t)</th><th>Prod. Plan S2 (t)</th>
+        <th>Prod. Plan S3 (t)</th><th>Prod. Plan S4 (t)</th>
+        <th>Prod. Real S0 (t)</th><th>Prod. Real S1 (t)</th>
+        <th>Ent. Plan S0 (t)</th><th>Ent. Plan S1 (t)</th><th>Ent. Plan S2 (t)</th>
+        <th>Ent. Plan S3 (t)</th><th>Ent. Real S0 (t)</th>
+      </tr></thead>
+      <tbody id="tbody-prod">
+        <tr><td colspan="17" style="color:var(--mid-gray);padding:20px;text-align:center">Importe o arquivo Excel para preencher esta tabela</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══ ABA: PROJEÇÃO DE ESTOQUE ═══ -->
+<div class="tab-content" id="tab-proj">
+
+  <div class="section-header">
+    <h2>&#128200; PROJEÇÃO DE ESTOQUE · 8 SEMANAS · 3 CENÁRIOS</h2>
+    <span class="section-sub" id="proj-legend">
+      &#128994; Otimista: Prod+5%, Dem−5% &nbsp;|&nbsp; &#128993; Realista: Base &nbsp;|&nbsp; &#128308; Pessimista: Prod−10%, Dem+5%, Transf−20%
+    </span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="btn btn-primary btn-sm" onclick="triggerImport()">&#128229; Importar</button>
+    <button class="btn btn-success btn-sm" onclick="exportExcel()">&#128228; Exportar</button>
+    <button class="btn btn-warning btn-sm" onclick="exportPDF()">&#128424;&#65039; PDF</button>
+    <button class="btn btn-danger btn-sm" onclick="clearCurrentTab()">&#128465;&#65039; Limpar</button>
+    <button class="btn btn-yellow btn-sm" onclick="recalcProj()">&#128260; Recalcular Projeção</button>
+  </div>
+
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-proj" style="min-width:1100px">
+      <thead>
+        <tr>
+          <th rowspan="2">SEMANA</th>
+          <th colspan="3" style="background:rgba(0,200,150,.1);color:var(--accent-green)">ESTOQUE INICIAL (t)</th>
+          <th rowspan="2">DEM. PROJ. (t)</th>
+          <th rowspan="2">PROD. PLAN. (t)</th>
+          <th rowspan="2">TRANSF. ENT. (t)</th>
+          <th colspan="3" style="background:rgba(255,59,59,.1);color:var(--accent-red)">ESTOQUE FINAL (t)</th>
+          <th rowspan="2">COB. REA. (dias)</th>
+          <th rowspan="2">RITMO %</th>
+          <th rowspan="2">ALERTA</th>
+        </tr>
+        <tr>
+          <th style="color:var(--accent-green)">OTI</th>
+          <th style="color:var(--accent-yellow)">REA</th>
+          <th style="color:var(--accent-red)">PES</th>
+          <th style="color:var(--accent-green)">OTI</th>
+          <th style="color:var(--accent-yellow)">REA</th>
+          <th style="color:var(--accent-red)">PES</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-proj"></tbody>
+      <tfoot><tr>
+        <td>TOTAL</td><td colspan="3">—</td>
+        <td id="tot-dem">—</td><td id="tot-prod">—</td><td id="tot-transf">—</td>
+        <td colspan="3">—</td><td colspan="3">—</td>
+      </tr></tfoot>
+    </table>
+  </div>
+
+  <div class="section-header sec-hdr-green mt10">
+    <h2>&#128201; PROJEÇÃO DE ESTOQUE FINAL — 8 SEMANAS (3 CENÁRIOS) vs. ESTOQUE IDEAL</h2>
+  </div>
+  <div class="chart-card" style="margin-bottom:16px;border:1px solid var(--border)">
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-green)"></div>Otimista</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-yellow)"></div>Realista</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-red)"></div>Pessimista</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-blue);border-top:2px dashed"></div>Estoque Ideal</div>
+    </div>
+    <canvas id="chart-proj" style="max-height:320px"></canvas>
+  </div>
+
+</div>
+
+<!-- ═══ ABA: SIMULADOR DE CENÁRIOS ═══ -->
+<div class="tab-content" id="tab-sim">
+
+  <div class="section-header">
+    <h2>&#9881;&#65039; SIMULADOR DE CENÁRIOS — EDITE AS ALAVANCAS E VEJA O IMPACTO EM TEMPO REAL</h2>
+    <span class="section-sub">Fator Z conforme NS Alvo | ES = Z·σ·√LT_meses | EC = Dem.Diária·LT/2</span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="btn btn-primary btn-sm" onclick="triggerImport()">&#128229; Importar</button>
+    <button class="btn btn-success btn-sm" onclick="exportExcel()">&#128228; Exportar</button>
+    <button class="btn btn-warning btn-sm" onclick="exportPDF()">&#128424;&#65039; PDF</button>
+    <button class="btn btn-danger btn-sm" onclick="clearCurrentTab()">&#128465;&#65039; Limpar</button>
+    <button class="btn btn-yellow btn-sm" onclick="simRecalc()">&#128260; Simular</button>
+  </div>
+  <div class="formula-box">
+    <strong>Fórmulas:</strong> ES = Z·σ·√LT_meses | EC = Dem.Diária·LT/2 | EI = ES + EC | Cob = EI / (Dem/30)
+    &nbsp;&nbsp;•&nbsp;&nbsp;
+    <strong>Fatores Z:</strong> NS≥99% → 2,33 | NS≥97% → 1,88 | NS≥95% → 1,65 | NS≥90% → 1,28
+  </div>
+
+  <div class="scenario-grid">
+
+    <!-- CENÁRIO A: SERVIÇO -->
+    <div class="scenario-card" id="sc-a">
+      <div class="scenario-header" style="background:linear-gradient(90deg,rgba(0,200,150,.25),rgba(0,180,216,.15))">
+        <h3>&#127942; CENÁRIO A — NÍVEL DE SERVIÇO</h3>
+        <span class="badge badge-green">NS MAX</span>
+      </div>
+      <div class="scenario-inputs">
+        <label>NS Alvo (%)</label>
+        <input type="number" id="sa-ns" value="99" min="80" max="99.9" step="0.1" oninput="autoZ('sa');simRecalc()">
+        <label>Fator Z (automático)</label>
+        <input type="number" id="sa-z" value="2.33" min="1" max="3" step="0.01" oninput="simRecalc()">
+        <label>Sigma (desvio-padrão demanda)</label>
+        <input type="number" id="sa-sig" value="120" min="1" step="1" oninput="simRecalc()">
+        <label>Lead Time (meses)</label>
+        <input type="number" id="sa-lt" value="1.5" min="0.1" step="0.1" oninput="simRecalc()">
+        <label>Delta Produção (%)</label>
+        <input type="number" id="sa-prod" value="5" step="1" oninput="simRecalc()">
+      </div>
+      <div class="scenario-body" id="sc-body-a">
+        <div class="scenario-metric"><span class="s-label">Fator Z</span><span class="s-value" style="color:var(--accent-green)" id="r-sa-z">2,33</span></div>
+        <div class="scenario-metric"><span class="s-label">ES — Estoque Seg. (t)</span><span class="s-value" style="color:var(--accent-teal)" id="r-sa-es">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EC — Estoque Ciclo (t)</span><span class="s-value" style="color:var(--accent-blue)" id="r-sa-ec">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EI — Estoque Ideal (t)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sa-ei">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Cobertura Ideal (dias)</span><span class="s-value" style="color:var(--accent-green)" id="r-sa-cob">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Fill Rate Proj. (%)</span><span class="s-value" style="color:var(--accent-green)" id="r-sa-fr">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EBITDA Impact (R$)</span><span class="s-value" style="color:var(--accent-orange)" id="r-sa-ebt">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Custo Est. Adicional (R$)</span><span class="s-value" style="color:var(--accent-red)" id="r-sa-cst">—</span></div>
+      </div>
+    </div>
+
+    <!-- CENÁRIO B: EBITDA -->
+    <div class="scenario-card" id="sc-b">
+      <div class="scenario-header" style="background:linear-gradient(90deg,rgba(255,140,0,.25),rgba(255,59,59,.15))">
+        <h3>&#128176; CENÁRIO B — RENTABILIDADE</h3>
+        <span class="badge badge-orange">EBITDA MAX</span>
+      </div>
+      <div class="scenario-inputs">
+        <label>NS Alvo (%)</label>
+        <input type="number" id="sb-ns" value="90" min="80" max="99.9" step="0.1" oninput="autoZ('sb');simRecalc()">
+        <label>Fator Z (automático)</label>
+        <input type="number" id="sb-z" value="1.28" min="1" max="3" step="0.01" oninput="simRecalc()">
+        <label>Sigma (desvio-padrão demanda)</label>
+        <input type="number" id="sb-sig" value="120" min="1" step="1" oninput="simRecalc()">
+        <label>Lead Time (meses)</label>
+        <input type="number" id="sb-lt" value="1.5" min="0.1" step="0.1" oninput="simRecalc()">
+        <label>Delta Produção (%)</label>
+        <input type="number" id="sb-prod" value="-10" step="1" oninput="simRecalc()">
+      </div>
+      <div class="scenario-body" id="sc-body-b">
+        <div class="scenario-metric"><span class="s-label">Fator Z</span><span class="s-value" style="color:var(--accent-orange)" id="r-sb-z">1,28</span></div>
+        <div class="scenario-metric"><span class="s-label">ES — Estoque Seg. (t)</span><span class="s-value" style="color:var(--accent-teal)" id="r-sb-es">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EC — Estoque Ciclo (t)</span><span class="s-value" style="color:var(--accent-blue)" id="r-sb-ec">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EI — Estoque Ideal (t)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sb-ei">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Cobertura Ideal (dias)</span><span class="s-value" style="color:var(--accent-orange)" id="r-sb-cob">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Fill Rate Proj. (%)</span><span class="s-value" style="color:var(--accent-orange)" id="r-sb-fr">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EBITDA Impact (R$)</span><span class="s-value" style="color:var(--accent-green)" id="r-sb-ebt">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Custo Est. Adicional (R$)</span><span class="s-value" style="color:var(--accent-green)" id="r-sb-cst">—</span></div>
+      </div>
+    </div>
+
+    <!-- CENÁRIO C: BALANCEADO -->
+    <div class="scenario-card recommended" id="sc-c">
+      <div class="scenario-header" style="background:linear-gradient(90deg,rgba(255,215,0,.25),rgba(167,139,250,.15))">
+        <h3>&#9878;&#65039; CENÁRIO C — BALANCEADO</h3>
+        <span class="badge badge-yellow">&#11088; RECOMENDADO</span>
+      </div>
+      <div class="scenario-inputs">
+        <label>NS Alvo (%)</label>
+        <input type="number" id="sc-ns" value="95" min="80" max="99.9" step="0.1" oninput="autoZ('sc');simRecalc()">
+        <label>Fator Z (automático)</label>
+        <input type="number" id="sc-z" value="1.65" min="1" max="3" step="0.01" oninput="simRecalc()">
+        <label>Sigma (desvio-padrão demanda)</label>
+        <input type="number" id="sc-sig" value="120" min="1" step="1" oninput="simRecalc()">
+        <label>Lead Time (meses)</label>
+        <input type="number" id="sc-lt" value="1.5" min="0.1" step="0.1" oninput="simRecalc()">
+        <label>Delta Produção (%)</label>
+        <input type="number" id="sc-prod" value="0" step="1" oninput="simRecalc()">
+      </div>
+      <div class="scenario-body" id="sc-body-c">
+        <div class="scenario-metric"><span class="s-label">Fator Z</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-z">1,65</span></div>
+        <div class="scenario-metric"><span class="s-label">ES — Estoque Seg. (t)</span><span class="s-value" style="color:var(--accent-teal)" id="r-sc-es">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EC — Estoque Ciclo (t)</span><span class="s-value" style="color:var(--accent-blue)" id="r-sc-ec">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EI — Estoque Ideal (t)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-ei">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Cobertura Ideal (dias)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-cob">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Fill Rate Proj. (%)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-fr">—</span></div>
+        <div class="scenario-metric"><span class="s-label">EBITDA Impact (R$)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-ebt">—</span></div>
+        <div class="scenario-metric"><span class="s-label">Custo Est. Adicional (R$)</span><span class="s-value" style="color:var(--accent-yellow)" id="r-sc-cst">—</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tabela comparativa simulador -->
+  <div class="section-header sec-hdr-yellow mt10">
+    <h2>&#128203; TABELA COMPARATIVA — 3 CENÁRIOS</h2>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-sim">
+      <thead><tr>
+        <th style="text-align:left">Indicador</th>
+        <th style="color:var(--accent-green)">&#127942; A — Serviço</th>
+        <th style="color:var(--accent-orange)">&#128176; B — Rentabilidade</th>
+        <th style="color:var(--accent-yellow)">&#9878;&#65039; C — Balanceado &#11088;</th>
+      </tr></thead>
+      <tbody id="tbody-sim"></tbody>
+    </table>
+  </div>
+
+  <div class="chart-grid mt10">
+    <div class="chart-card">
+      <h4>&#128202; Estoque Ideal (t) por Cenário — ES vs EC</h4>
+      <canvas id="chart-sim-ei"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>&#127919; Fill Rate vs Cobertura (dias) — Trade-off</h4>
+      <canvas id="chart-sim-fr"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ ABA: COMPARATIVO ═══ -->
+<div class="tab-content" id="tab-comp">
+
+  <div class="section-header">
+    <h2>&#128269; COMPARATIVO DE CENÁRIOS · SUPORTE À DECISÃO EXECUTIVA</h2>
+    <span class="section-sub">Análise automática com base nos parâmetros simulados</span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="btn btn-primary btn-sm" onclick="triggerImport()">&#128229; Importar</button>
+    <button class="btn btn-success btn-sm" onclick="exportExcel()">&#128228; Exportar</button>
+    <button class="btn btn-warning btn-sm" onclick="exportPDF()">&#128424;&#65039; PDF One Page</button>
+    <button class="btn btn-danger btn-sm" onclick="clearCurrentTab()">&#128465;&#65039; Limpar</button>
+  </div>
+
+  <div class="rec-box">
+    <h3>&#11088; RECOMENDAÇÃO EXECUTIVA — DECISÃO DA SEMANA</h3>
+    <p id="rec-txt">
+      Com base na simulação dos três cenários, o <strong>Cenário C — Balanceado</strong> é a recomendação para a semana.
+      Adotando NS alvo de 95% (Fator Z = 1,65), obtém-se cobertura de estoque adequada sem comprometer a rentabilidade.
+      O Cenário A maximiza nível de serviço mas eleva custo de imobilização; o Cenário B reduz custos mas expõe a operação a rupturas.
+    </p>
+    <div class="rec-meta">
+      <div class="rec-item"><span class="r-lbl">Cenário Rec.</span><span class="r-val">C — Balanceado</span></div>
+      <div class="rec-item"><span class="r-lbl">NS Alvo</span><span class="r-val" id="rec-ns">95%</span></div>
+      <div class="rec-item"><span class="r-lbl">Fator Z</span><span class="r-val" id="rec-z">1,65</span></div>
+      <div class="rec-item"><span class="r-lbl">EI Total (t)</span><span class="r-val" id="rec-ei">—</span></div>
+      <div class="rec-item"><span class="r-lbl">Cobertura Ideal</span><span class="r-val" id="rec-cob">—</span></div>
+      <div class="rec-item"><span class="r-lbl">Fill Rate Proj.</span><span class="r-val" id="rec-fr">—</span></div>
+    </div>
+  </div>
+
+  <div class="section-header sec-hdr-purple mt10">
+    <h2>&#128202; QUADRO COMPARATIVO EXECUTIVO</h2>
+  </div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="tbl-comp">
+      <thead><tr>
+        <th style="text-align:left">Dimensão</th>
+        <th style="color:var(--accent-green)">&#127942; A — Serviço</th>
+        <th style="color:var(--accent-orange)">&#128176; B — Rentabilidade</th>
+        <th style="color:var(--accent-yellow)">&#9878;&#65039; C — Balanceado &#11088;</th>
+        <th>Peso Decisão</th>
+      </tr></thead>
+      <tbody id="tbody-comp"></tbody>
+    </table>
+  </div>
+
+  <div class="chart-grid mt10">
+    <div class="chart-card">
+      <h4>&#128578; Radar — Trade-off NS × EBITDA × Cobertura × Custo</h4>
+      <canvas id="chart-radar"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>&#128202; Comparativo de Indicadores — Cenários A · B · C</h4>
+      <canvas id="chart-comp-bar"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <strong>Painel de Controle e Gestão — S&amp;OE</strong>
+  <span>Fórmulas: ES = Z·σ·√LT_meses | EC = Dem.Diária·LT/2 | EI = ES + EC | Cob = EI / (Dem/30)</span>
+  <span><span class="live-dot"></span><span id="footer-dt">—</span></span>
+</footer>
+
+</div><!-- app-wrapper -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// S&OE PAINEL DE CONTROLE E GESTÃO — Lógica completa
+// ═══════════════════════════════════════════════════════════
+
+var G = { skus:[], simRes:null, charts:{}, activeTab:'exec' };
+
+// ── DADOS DE DEMO ──────────────────────────────────────────
+var DEMO = [
+  {centro:'SP',gpm:'GPM-01',gpp:'GPP-A',cod:'SKU-0001',desc:'Fio Máquina 5,5mm',familia:'FM',bitola:'5.5',lt:30,loteMin:50,loteMinBit:20,demMes:850,estLivre:320,remessa:80,opro:200,opla:100,transf:50,prodPlan:[180,195,190,185,200],prodReal:[175,188],entPlan:[200,195,185,180],entReal:[195],sigma:120},
+  {centro:'SP',gpm:'GPM-01',gpp:'GPP-A',cod:'SKU-0002',desc:'Fio Máquina 6,5mm',familia:'FM',bitola:'6.5',lt:25,loteMin:50,loteMinBit:25,demMes:620,estLivre:180,remessa:40,opro:150,opla:80,transf:30,prodPlan:[140,145,138,142,148],prodReal:[132,140],entPlan:[150,145,138,142],entReal:[148],sigma:95},
+  {centro:'MG',gpm:'GPM-02',gpp:'GPP-B',cod:'SKU-0003',desc:'Vergalhão 8mm CA-50',familia:'VG',bitola:'8',lt:35,loteMin:80,loteMinBit:30,demMes:1200,estLivre:450,remessa:120,opro:300,opla:150,transf:80,prodPlan:[280,290,285,295,300],prodReal:[270,282],entPlan:[300,290,285,295],entReal:[285],sigma:180},
+  {centro:'MG',gpm:'GPM-02',gpp:'GPP-B',cod:'SKU-0004',desc:'Vergalhão 10mm CA-50',familia:'VG',bitola:'10',lt:35,loteMin:80,loteMinBit:40,demMes:980,estLivre:280,remessa:90,opro:250,opla:120,transf:60,prodPlan:[230,238,235,240,245],prodReal:[220,230],entPlan:[250,238,235,240],entReal:[240],sigma:150},
+  {centro:'RS',gpm:'GPM-03',gpp:'GPP-C',cod:'SKU-0005',desc:'Vergalhão 12,5mm CA-50',familia:'VG',bitola:'12.5',lt:40,loteMin:80,loteMinBit:50,demMes:750,estLivre:120,remessa:60,opro:180,opla:90,transf:40,prodPlan:[175,180,178,182,185],prodReal:[165,172],entPlan:[180,175,172,180],entReal:[170],sigma:115},
+  {centro:'RS',gpm:'GPM-03',gpp:'GPP-C',cod:'SKU-0006',desc:'Barra Redonda 16mm',familia:'BR',bitola:'16',lt:45,loteMin:100,loteMinBit:60,demMes:520,estLivre:80,remessa:30,opro:120,opla:60,transf:25,prodPlan:[120,125,122,128,130],prodReal:[112,118],entPlan:[125,120,118,125],entReal:[120],sigma:80},
+  {centro:'SP',gpm:'GPM-01',gpp:'GPP-D',cod:'SKU-0007',desc:'Fio Trefilado 2,4mm',familia:'FT',bitola:'2.4',lt:20,loteMin:30,loteMinBit:10,demMes:380,estLivre:210,remessa:50,opro:90,opla:45,transf:20,prodPlan:[88,92,90,94,96],prodReal:[85,89],entPlan:[92,88,86,92],entReal:[90],sigma:58},
+  {centro:'MG',gpm:'GPM-02',gpp:'GPP-E',cod:'SKU-0008',desc:'Perfil Quadrado 25mm',familia:'PQ',bitola:'25',lt:50,loteMin:120,loteMinBit:80,demMes:420,estLivre:60,remessa:20,opro:100,opla:50,transf:20,prodPlan:[98,102,100,105,108],prodReal:[90,95],entPlan:[102,98,96,102],entReal:[95],sigma:65}
+];
+
+// ── UTILS ──────────────────────────────────────────────────
+function fmt(n,dec) {
+  dec = dec||0;
+  if(n==null||isNaN(n))return'—';
+  return n.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function fmtPct(n){if(n==null||isNaN(n))return'—';return n.toFixed(1)+'%';}
+function getWk(){var d=new Date();var j=Math.floor((d-new Date(d.getFullYear(),0,1))/86400000);return Math.ceil((j+new Date(d.getFullYear(),0,1).getDay()+1)/7);}
+function getZ(ns){if(ns>=99)return 2.33;if(ns>=97)return 1.88;if(ns>=95)return 1.65;if(ns>=90)return 1.28;return 1.04;}
+function gel(id){return document.getElementById(id);}
+function autoZ(pfx){var ns=+(gel(pfx+'-ns').value);gel(pfx+'-z').value=getZ(ns).toFixed(2);}
+
+function calcSKU(r,z,ltM) {
+  var demDia = r.demMes/30;
+  var lt = ltM!=null?ltM:(r.lt/30);
+  var es = z * r.sigma * Math.sqrt(lt);
+  var ec = demDia * (r.lt/2);
+  var ei = es + ec;
+  var cob = ei / demDia;
+  var estDisp = r.estLivre - r.remessa;
+  var entTotal = r.opro + r.opla + r.transf;
+  var cobAtual = (estDisp + entTotal) / demDia;
+  var gap = cobAtual - cob;
+  return {demDia:demDia,es:es,ec:ec,ei:ei,cob:cob,estDisp:estDisp,entTotal:entTotal,cobAtual:cobAtual,gap:gap};
+}
+
+// ── RELÓGIO ────────────────────────────────────────────────
+function updateClock() {
+  var now = new Date();
+  var dt = now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR');
+  gel('meta-dt').textContent = dt;
+  gel('footer-dt').textContent = dt;
+  gel('meta-semana').textContent = 'S'+getWk()+'/'+String(now.getFullYear()).slice(2);
+}
+
+// ── INIT ───────────────────────────────────────────────────
+function init() {
+  G.skus = JSON.parse(JSON.stringify(DEMO));
+  updateClock();
+  setInterval(updateClock,1000);
+  recalcAll();
+}
+
+// ── SWITCH TAB ─────────────────────────────────────────────
+function switchTab(id) {
+  G.activeTab = id;
+  document.querySelectorAll('.tab-btn').forEach(function(t){t.classList.toggle('active',t.dataset.tab===id);});
+  document.querySelectorAll('.tab-content').forEach(function(p){p.classList.toggle('active',p.id==='tab-'+id);});
+}
+
+// ── RECALC ALL ─────────────────────────────────────────────
+function recalcAll() {
+  gel('meta-skus').textContent = G.skus.length;
+  renderInputs();
+  renderExec();
+  renderProj();
+  simRecalc();
+}
+
+// ── RENDER INPUTS ──────────────────────────────────────────
+function renderInputs() {
+  var s = G.skus;
+  if(!s.length) {
+    ['tbody-params','tbody-pos','tbody-prod'].forEach(function(id){
+      gel(id).innerHTML='<tr><td colspan="20" style="color:var(--mid-gray);padding:20px;text-align:center">Sem dados — importe um arquivo Excel</td></tr>';
+    });
+    return;
+  }
+
+  // Parâmetros
+  gel('tbody-params').innerHTML = s.map(function(r,i){return '<tr>'+
+    '<td>'+r.centro+'</td><td>'+r.gpm+'</td><td>'+r.gpp+'</td>'+
+    '<td>'+r.cod+'</td><td style="text-align:left">'+r.desc+'</td><td>'+r.familia+'</td>'+
+    '<td><input class="inp-yellow" type="number" value="'+r.lt+'" style="width:70px" onchange="G.skus['+i+'].lt=+this.value;recalcAll()"></td>'+
+    '<td><input class="inp-yellow" type="number" value="'+r.loteMin+'" style="width:70px" onchange="G.skus['+i+'].loteMin=+this.value"></td>'+
+    '<td><input class="inp-yellow" type="number" value="'+r.loteMinBit+'" style="width:70px" onchange="G.skus['+i+'].loteMinBit=+this.value"></td>'+
+    '<td><input class="inp-yellow" type="number" value="'+r.demMes+'" style="width:80px" onchange="G.skus['+i+'].demMes=+this.value;recalcAll()"></td>'+
+    '</tr>';}).join('');
+
+  // Posição estoque
+  gel('tbody-pos').innerHTML = s.map(function(r,i){
+    var c=calcSKU(r,1.65,1.5);
+    var st=c.cobAtual<7?'<span class="badge badge-red">CRÍTICO</span>':c.cobAtual<15?'<span class="badge badge-yellow">ATENÇÃO</span>':'<span class="badge badge-green">OK</span>';
+    var cls=c.cobAtual<7?'neg':c.cobAtual<15?'warn-val':'';
+    return '<tr>'+
+      '<td>'+r.centro+'</td><td>'+r.gpm+'</td><td>'+r.gpp+'</td>'+
+      '<td>'+r.cod+'</td><td style="text-align:left">'+r.desc+'</td><td>'+r.familia+'</td>'+
+      '<td><input class="inp-yellow" type="number" value="'+r.estLivre+'" style="width:70px" onchange="G.skus['+i+'].estLivre=+this.value;recalcAll()"></td>'+
+      '<td><input class="inp-yellow" type="number" value="'+r.remessa+'" style="width:65px" onchange="G.skus['+i+'].remessa=+this.value;recalcAll()"></td>'+
+      '<td class="'+(c.estDisp<0?'neg':'')+'">'+fmt(c.estDisp)+'</td>'+
+      '<td><input class="inp-yellow" type="number" value="'+r.opro+'" style="width:70px" onchange="G.skus['+i+'].opro=+this.value;recalcAll()"></td>'+
+      '<td><input class="inp-yellow" type="number" value="'+r.opla+'" style="width:65px" onchange="G.skus['+i+'].opla=+this.value;recalcAll()"></td>'+
+      '<td><input class="inp-yellow" type="number" value="'+r.transf+'" style="width:65px" onchange="G.skus['+i+'].transf=+this.value;recalcAll()"></td>'+
+      '<td>'+fmt(c.entTotal)+'</td>'+
+      '<td class="'+cls+'">'+fmt(c.cobAtual,1)+'</td>'+
+      '<td>'+st+'</td>'+
+      '</tr>';
+  }).join('');
+
+  // Produção
+  gel('tbody-prod').innerHTML = s.map(function(r,i){
+    var pp=r.prodPlan||[0,0,0,0,0];
+    var pr=r.prodReal||[0,0];
+    var ep=r.entPlan||[0,0,0,0];
+    var er=r.entReal||[0];
+    return '<tr>'+
+      '<td>'+r.centro+'</td><td>'+r.gpm+'</td><td>'+r.gpp+'</td>'+
+      '<td>'+r.cod+'</td><td style="text-align:left">'+r.desc+'</td>'+
+      pp.map(function(v,j){return '<td><input class="inp-yellow" type="number" value="'+v+'" style="width:65px" onchange="G.skus['+i+'].prodPlan['+j+']=+this.value;recalcAll()"></td>';}).join('')+
+      pr.map(function(v,j){return '<td class="'+(v<(pp[j]||0)?'neg':'pos')+'">'+fmt(v)+'</td>';}).join('')+
+      ep.map(function(v,j){return '<td><input class="inp-yellow" type="number" value="'+v+'" style="width:65px" onchange="G.skus['+i+'].entPlan['+j+']=+this.value;recalcAll()"></td>';}).join('')+
+      '<td>'+fmt(er[0])+'</td>'+
+      '</tr>';
+  }).join('');
+}
+
+// ── RENDER EXEC ────────────────────────────────────────────
+function renderExec() {
+  var s=G.skus; if(!s.length){gel('meta-alerts').textContent=0;return;}
+  var z=1.65, ltM=1.5;
+  var totDisp=0,totEnt=0,totEI=0,totDemMes=0;
+  var planTot=0,realTot=0,risk=0;
+  var alerts=[],estRows=[];
+
+  s.forEach(function(r){
+    var c=calcSKU(r,z,ltM);
+    totDisp+=c.estDisp; totEnt+=c.entTotal; totEI+=c.ei; totDemMes+=r.demMes;
+    planTot+=(r.prodPlan&&r.prodPlan[0])||0;
+    realTot+=(r.prodReal&&r.prodReal[0])||0;
+    var st,sc,urg,acao,cat;
+    if(c.cobAtual<7){
+      st='<span class="badge badge-red">RUPTURA</span>';sc='neg';
+      urg='<span class="badge badge-red">🔴 CRÍTICO</span>';
+      acao='Acionar produção emergencial / Transferência imediata';
+      cat='Stockout iminente'; risk++;
+      alerts.push({r:r,c:c,urg:urg,acao:acao,prazo:'Imediato',status:'<span class="badge badge-red">ABERTO</span>',cat:cat});
+    } else if(c.cobAtual<15){
+      st='<span class="badge badge-yellow">ATENÇÃO</span>';sc='warn-val';
+      urg='<span class="badge badge-yellow">🟡 ALTO</span>';
+      acao='Priorizar sequenciamento na próxima semana';
+      cat='Cobertura baixa'; risk++;
+      alerts.push({r:r,c:c,urg:urg,acao:acao,prazo:'Esta semana',status:'<span class="badge badge-yellow">MONIT.</span>',cat:cat});
+    } else {st='<span class="badge badge-green">OK</span>';sc='';}
+    estRows.push({r:r,c:c,st:st,sc:sc});
+  });
+
+  var demDiaTot=totDemMes/30;
+  var cobMed=(totDisp+totEnt)/demDiaTot;
+  var devProd=realTot-planTot;
+  var ns=Math.min(99.9,(cobMed/15)*95)||94;
+  var ader=(planTot>0?realTot/planTot*100:0);
+
+  // KPIs
+  function setKpi(id,val,unit,delta,cls){
+    var c=gel(id);if(c){c.textContent=val;}
+    var card=gel('kc-'+id.replace('kpi-',''));
+    if(card&&cls){card.className='kpi-card '+cls;}
+    var d=gel(id+'-d');if(d&&delta!==undefined)d.textContent=delta;
+  }
+  gel('kpi-devprod').textContent=fmt(devProd);
+  gel('kc-devprod').className='kpi-card '+(devProd<0?'kpi-red':'kpi-green');
+  gel('kpi-devprod-d').textContent=(devProd<0?'↓ abaixo do plano':'↑ acima do plano');
+  gel('kpi-demna').textContent=fmt(Math.max(0,totDemMes-realTot*4.3));
+  gel('kpi-cob').textContent=fmt(cobMed,1);
+  gel('kc-cob').className='kpi-card '+(cobMed<7?'kpi-red':cobMed<15?'kpi-orange':'kpi-yellow');
+  gel('kpi-est').textContent=fmt(totDisp);
+  gel('kpi-ns').textContent=fmtPct(ns);
+  gel('kc-ns').className='kpi-card '+(ns<90?'kpi-red':ns<95?'kpi-orange':'kpi-green');
+  gel('kpi-ns-d').textContent=ns>=97?'✅ Meta atingida':'⚠️ Abaixo da meta';
+  gel('kpi-ader').textContent=fmtPct(ader);
+  gel('kc-ader').className='kpi-card '+(ader<85?'kpi-red':ader<95?'kpi-orange':'');
+  gel('kpi-risk').textContent=risk;
+  gel('kc-risk').className='kpi-card '+(risk>3?'kpi-red':risk>0?'kpi-orange':'kpi-green');
+  gel('kpi-ei').textContent=fmt(totEI);
+  gel('kpi-gap').textContent=fmt(totDisp-totEI);
+  gel('kc-gap').className='kpi-card '+((totDisp-totEI)<0?'kpi-red':'kpi-teal');
+  gel('kpi-ent').textContent=fmt(totEnt);
+  gel('meta-alerts').textContent=alerts.length;
+  gel('alert-count').textContent=alerts.length;
+
+  // Tabela alertas
+  gel('tbody-alerts').innerHTML=alerts.length===0
+    ?'<tr><td colspan="14" style="color:var(--accent-green);padding:16px;text-align:center">✅ Nenhum desvio crítico identificado esta semana</td></tr>'
+    :alerts.map(function(a){return '<tr>'+
+      '<td style="text-align:left"><span class="badge badge-red">'+a.cat+'</span></td>'+
+      '<td>'+a.r.centro+'</td><td>'+a.r.gpm+'</td><td>'+a.r.gpp+'</td>'+
+      '<td>'+a.r.cod+'</td><td style="text-align:left">'+a.r.desc+'</td>'+
+      '<td>'+a.r.familia+'</td><td>'+a.r.bitola+'</td>'+
+      '<td>Cob. '+fmt(a.c.cobAtual,1)+'d (meta 15d)</td>'+
+      '<td class="neg">'+fmt(Math.abs(a.c.gap)*30,0)+'</td>'+
+      '<td>'+a.urg+'</td>'+
+      '<td style="text-align:left;font-size:.72rem;min-width:200px">'+a.acao+'</td>'+
+      '<td>'+a.prazo+'</td><td>'+a.status+'</td>'+
+      '</tr>';}).join('');
+
+  // Tabela estoque
+  gel('tbody-estoque').innerHTML=estRows.map(function(x){var r=x.r;var c=x.c;return '<tr>'+
+    '<td>'+r.centro+'</td><td>'+r.gpm+'</td><td>'+r.gpp+'</td>'+
+    '<td>'+r.cod+'</td><td style="text-align:left">'+r.desc+'</td><td>'+r.familia+'</td>'+
+    '<td>'+fmt(r.estLivre)+'</td><td>'+fmt(c.entTotal)+'</td>'+
+    '<td>'+fmt(c.demDia,1)+'</td>'+
+    '<td class="'+x.sc+'">'+fmt(c.cobAtual,1)+'</td>'+
+    '<td>'+fmt(c.cob,1)+'</td>'+
+    '<td class="'+(c.gap<0?'neg':c.gap<5?'warn-val':'pos')+'">'+fmt(c.gap,1)+'</td>'+
+    '<td>'+fmt(c.es)+'</td><td>'+fmt(c.ec)+'</td><td>'+fmt(c.ei)+'</td>'+
+    '<td>'+x.st+'</td>'+
+    '</tr>';}).join('');
+
+  renderChartsExec(s,planTot,realTot,alerts);
+}
+
+function renderChartsExec(s,planTot,realTot,alerts) {
+  var labels=s.map(function(r){return r.cod.replace('SKU-','');});
+
+  dChart('chart-prod');
+  G.charts['chart-prod']=new Chart(gel('chart-prod'),{type:'bar',data:{
+    labels:['S-2','S-1','S0 (atual)','Próx.'],
+    datasets:[
+      {label:'Planejado',data:[s.reduce(function(a,r){return a+(r.prodPlan[1]||0);},0),s.reduce(function(a,r){return a+(r.prodPlan[0]||0);},0),planTot,s.reduce(function(a,r){return a+(r.prodPlan[1]||0);},0)],backgroundColor:'rgba(30,144,255,.5)',borderColor:'#1E90FF',borderWidth:2},
+      {label:'Real',data:[s.reduce(function(a,r){return a+(r.prodReal[1]||0);},0),s.reduce(function(a,r){return a+(r.prodReal[0]||0);},0),realTot,0],backgroundColor:'rgba(0,200,150,.5)',borderColor:'#00C896',borderWidth:2}
+    ]
+  },options:cOpts('Toneladas')});
+
+  dChart('chart-cob');
+  G.charts['chart-cob']=new Chart(gel('chart-cob'),{type:'bar',data:{
+    labels:labels,
+    datasets:[{label:'Cobertura (dias)',data:s.map(function(r){var c=calcSKU(r,1.65,1.5);return +c.cobAtual.toFixed(1);}),backgroundColor:s.map(function(r){var c=calcSKU(r,1.65,1.5);return c.cobAtual<7?'rgba(255,59,59,.7)':c.cobAtual<15?'rgba(255,215,0,.7)':'rgba(0,200,150,.7)';}),borderRadius:4}]
+  },options:cOpts('Dias')});
+
+  dChart('chart-alerta');
+  var cr=alerts.filter(function(a){return a.prazo==='Imediato';}).length;
+  var ca=alerts.filter(function(a){return a.prazo==='Esta semana';}).length;
+  G.charts['chart-alerta']=new Chart(gel('chart-alerta'),{type:'doughnut',data:{
+    labels:['🔴 Crítico','🟡 Atenção','🟢 OK'],
+    datasets:[{data:[cr,ca,s.length-cr-ca],backgroundColor:['rgba(255,59,59,.8)','rgba(255,215,0,.8)','rgba(0,200,150,.8)'],borderWidth:0}]
+  },options:{plugins:{legend:{labels:{color:'#C8D6E5',font:{size:11}}}}}});
+
+  dChart('chart-ns');
+  G.charts['chart-ns']=new Chart(gel('chart-ns'),{type:'bar',data:{
+    labels:labels,
+    datasets:[{label:'Fill Rate (%)',data:s.map(function(r){var c=calcSKU(r,1.65,1.5);return +Math.min(100,c.cobAtual/15*100).toFixed(1);}),backgroundColor:'rgba(30,144,255,.6)',borderRadius:4}]
+  },options:cOpts('%')});
+}
+
+// ── RENDER PROJEÇÃO ────────────────────────────────────────
+function renderProj() {
+  var s=G.skus; if(!s.length)return;
+  var demB=s.reduce(function(a,r){return a+r.demMes/4.3;},0);
+  var prodB=s.reduce(function(a,r){return a+(r.prodPlan&&r.prodPlan[0]||0);},0);
+  var trB=s.reduce(function(a,r){return a+r.transf;},0);
+  var estB=s.reduce(function(a,r){return a+r.estLivre-r.remessa;},0);
+  var ei=s.reduce(function(a,r){return a+calcSKU(r,1.65,1.5).ei;},0);
+  var yr=String(new Date().getFullYear()).slice(2);
+  var wk=getWk();
+  var sems=[]; for(var i=0;i<8;i++)sems.push('S'+(wk+i)+'/'+yr);
+  var eoOti=estB,eoRea=estB,eoPes=estB;
+  var rows=[],tdDem=0,tdProd=0,tdTr=0;
+  for(var w=0;w<8;w++){
+    var dem=demB*(1+w*0.005);
+    var pOti=prodB*1.05,pRea=prodB,pPes=prodB*0.9;
+    var tOti=trB,tRea=trB,tPes=trB*0.8;
+    tdDem+=dem;tdProd+=pRea;tdTr+=tRea;
+    var eiOti=eoOti,eiRea=eoRea,eiPes=eoPes;
+    var efOti=eiOti+pOti+tOti-dem;
+    var efRea=eiRea+pRea+tRea-dem;
+    var efPes=eiPes+pPes+tPes-dem;
+    var cob=efRea/(demB/30);
+    var rit=pRea/dem*100;
+    var al='<span class="badge badge-green">OK</span>';
+    if(efPes<0)al='<span class="badge badge-red">🔴 RUPTURA PESSIMISTA</span>';
+    else if(efRea<0)al='<span class="badge badge-red">🔴 RUPTURA REALISTA</span>';
+    else if(cob<7)al='<span class="badge badge-orange">🟠 CRÍTICO</span>';
+    else if(cob<15)al='<span class="badge badge-yellow">🟡 ATENÇÃO</span>';
+    rows.push({sem:sems[w],eiOti:eiOti,eiRea:eiRea,eiPes:eiPes,dem:dem,prod:pRea,tr:tRea,efOti:efOti,efRea:efRea,efPes:efPes,cob:cob,rit:rit,al:al});
+    eoOti=efOti;eoRea=efRea;eoPes=efPes;
+  }
+  gel('tbody-proj').innerHTML=rows.map(function(r){return '<tr>'+
+    '<td><strong>'+r.sem+'</strong></td>'+
+    '<td class="pos">'+fmt(r.eiOti)+'</td>'+
+    '<td>'+fmt(r.eiRea)+'</td>'+
+    '<td class="'+(r.eiPes<0?'neg':'')+'">'+fmt(r.eiPes)+'</td>'+
+    '<td>'+fmt(r.dem)+'</td><td>'+fmt(r.prod)+'</td><td>'+fmt(r.tr)+'</td>'+
+    '<td class="pos">'+fmt(r.efOti)+'</td>'+
+    '<td class="'+(r.efRea<0?'neg':'')+'">'+fmt(r.efRea)+'</td>'+
+    '<td class="'+(r.efPes<0?'neg':'')+'">'+fmt(r.efPes)+'</td>'+
+    '<td class="'+(r.cob<7?'neg':r.cob<15?'warn-val':'')+'">'+fmt(r.cob,1)+'</td>'+
+    '<td class="'+(r.rit<80?'neg':r.rit<95?'warn-val':'pos')+'">'+fmt(r.rit,1)+'%</td>'+
+    '<td>'+r.al+'</td>'+
+    '</tr>';}).join('');
+  gel('tot-dem').textContent=fmt(tdDem);
+  gel('tot-prod').textContent=fmt(tdProd);
+  gel('tot-transf').textContent=fmt(tdTr);
+
+  dChart('chart-proj');
+  G.charts['chart-proj']=new Chart(gel('chart-proj'),{type:'line',data:{
+    labels:sems,
+    datasets:[
+      {label:'Otimista',data:rows.map(function(r){return +r.efOti.toFixed(0);}),borderColor:'#00C896',backgroundColor:'rgba(0,200,150,.05)',tension:.4,pointRadius:5,pointBackgroundColor:'#00C896'},
+      {label:'Realista',data:rows.map(function(r){return +r.efRea.toFixed(0);}),borderColor:'#FFD700',backgroundColor:'rgba(255,215,0,.05)',tension:.4,pointRadius:5,pointBackgroundColor:'#FFD700'},
+      {label:'Pessimista',data:rows.map(function(r){return +r.efPes.toFixed(0);}),borderColor:'#FF3B3B',backgroundColor:'rgba(255,59,59,.07)',tension:.4,pointRadius:5,pointBackgroundColor:'#FF3B3B',fill:'-1'},
+      {label:'Estoque Ideal',data:Array(8).fill(+ei.toFixed(0)),borderColor:'#1E90FF',borderDash:[8,4],borderWidth:2,pointRadius:0,tension:0}
+    ]
+  },options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#C8D6E5',font:{size:11}}}},scales:{x:{ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:'Toneladas (t)',color:'#8899AA'}}}}});
+}
+
+function recalcProj(){renderProj();}
+
+// ── SIMULADOR ──────────────────────────────────────────────
+function simRecalc() {
+  var s=G.skus;
+  var demDia=s.reduce(function(a,r){return a+r.demMes/30;},0)||280;
+  var sigMedia=s.reduce(function(a,r){return a+r.sigma;},0)/(s.length||1)||120;
+  var demMes=s.reduce(function(a,r){return a+r.demMes;},0)||8520;
+
+  function calc(pfx) {
+    var ns=+(gel(pfx+'-ns').value)||95;
+    var zAuto=getZ(ns); gel(pfx+'-z').value=zAuto.toFixed(2);
+    var z=+(gel(pfx+'-z').value)||1.65;
+    var sig=+(gel(pfx+'-sig').value)||sigMedia;
+    var lt=+(gel(pfx+'-lt').value)||1.5;
+    var dProd=+(gel(pfx+'-prod').value)/100;
+    var es=z*sig*Math.sqrt(lt);
+    var ec=demDia*(lt*30)/2;
+    var ei=es+ec;
+    var cob=ei/demDia;
+    var fr=Math.min(99.9,80+ns*0.2);
+    var eiBase=s.reduce(function(a,r){return a+calcSKU(r,1.65,1.5).ei;},0)||3000;
+    var custAdd=(ei*s.length-eiBase)*150;
+    var ebtImp=dProd*demMes*0.22;
+    return {ns:ns,z:z,es:es,ec:ec,ei:ei,cob:cob,fr:fr,ebtImp:ebtImp,custAdd:custAdd};
+  }
+
+  var ra=calc('sa'),rb=calc('sb'),rc=calc('sc');
+  G.simRes={a:ra,b:rb,c:rc};
+
+  function setR(p,r){
+    gel('r-'+p+'-z').textContent=r.z.toFixed(2);
+    gel('r-'+p+'-es').textContent=fmt(r.es);
+    gel('r-'+p+'-ec').textContent=fmt(r.ec);
+    gel('r-'+p+'-ei').textContent=fmt(r.ei);
+    gel('r-'+p+'-cob').textContent=fmt(r.cob,1)+' dias';
+    gel('r-'+p+'-fr').textContent=fmtPct(r.fr);
+    gel('r-'+p+'-ebt').textContent=(r.ebtImp>=0?'+':'')+fmt(r.ebtImp)+' R$';
+    gel('r-'+p+'-cst').textContent=fmt(Math.abs(r.custAdd))+' R$';
+  }
+  setR('sa',ra);setR('sb',rb);setR('sc',rc);
+
+  var rows=[
+    ['NS Alvo',fmtPct(ra.ns),fmtPct(rb.ns),fmtPct(rc.ns)],
+    ['Fator Z',ra.z.toFixed(2),rb.z.toFixed(2),rc.z.toFixed(2)],
+    ['ES — Estoque Segurança (t)',fmt(ra.es),fmt(rb.es),fmt(rc.es)],
+    ['EC — Estoque Ciclo (t)',fmt(ra.ec),fmt(rb.ec),fmt(rc.ec)],
+    ['EI — Estoque Ideal (t)',fmt(ra.ei),fmt(rb.ei),fmt(rc.ei)],
+    ['Cobertura Ideal (dias)',fmt(ra.cob,1),fmt(rb.cob,1),fmt(rc.cob,1)],
+    ['Fill Rate Projetado (%)',fmtPct(ra.fr),fmtPct(rb.fr),fmtPct(rc.fr)],
+    ['EBITDA Impact (R$)',(ra.ebtImp>=0?'+':'')+fmt(ra.ebtImp),(rb.ebtImp>=0?'+':'')+fmt(rb.ebtImp),(rc.ebtImp>=0?'+':'')+fmt(rc.ebtImp)],
+    ['Custo Est. Adicional (R$)',fmt(ra.custAdd),fmt(rb.custAdd),fmt(rc.custAdd)],
+  ];
+  gel('tbody-sim').innerHTML=rows.map(function(r){return '<tr>'+
+    '<td style="text-align:left"><strong>'+r[0]+'</strong></td>'+
+    '<td style="color:var(--accent-green)">'+r[1]+'</td>'+
+    '<td style="color:var(--accent-orange)">'+r[2]+'</td>'+
+    '<td style="color:var(--accent-yellow)">'+r[3]+'</td>'+
+    '</tr>';}).join('');
+
+  dChart('chart-sim-ei');
+  G.charts['chart-sim-ei']=new Chart(gel('chart-sim-ei'),{type:'bar',data:{
+    labels:['A — Serviço','B — Rentabilidade','C — Balanceado'],
+    datasets:[
+      {label:'ES (t)',data:[ra.es,rb.es,rc.es],backgroundColor:['rgba(0,200,150,.7)','rgba(255,140,0,.7)','rgba(255,215,0,.7)'],borderRadius:5},
+      {label:'EC (t)',data:[ra.ec,rb.ec,rc.ec],backgroundColor:['rgba(0,180,216,.5)','rgba(255,59,59,.4)','rgba(167,139,250,.5)'],borderRadius:5}
+    ]
+  },options:{...cOpts('Toneladas'),plugins:{legend:{labels:{color:'#C8D6E5'}}},scales:{x:{stacked:true,ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.05)'}},y:{stacked:true,ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:'Toneladas',color:'#8899AA'}}}}});
+
+  dChart('chart-sim-fr');
+  G.charts['chart-sim-fr']=new Chart(gel('chart-sim-fr'),{type:'scatter',data:{
+    datasets:[
+      {label:'A — Serviço',data:[{x:ra.cob,y:ra.fr}],backgroundColor:'#00C896',pointRadius:14,pointStyle:'circle'},
+      {label:'B — Rentabilidade',data:[{x:rb.cob,y:rb.fr}],backgroundColor:'#FF8C00',pointRadius:14,pointStyle:'circle'},
+      {label:'C — Balanceado ⭐',data:[{x:rc.cob,y:rc.fr}],backgroundColor:'#FFD700',pointRadius:18,pointStyle:'star'}
+    ]
+  },options:{plugins:{legend:{labels:{color:'#C8D6E5'}}},scales:{x:{title:{display:true,text:'Cobertura Ideal (dias)',color:'#8899AA'},ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.06)'}},y:{title:{display:true,text:'Fill Rate (%)',color:'#8899AA'},ticks:{color:'#8899AA'},grid:{color:'rgba(255,255,255,.06)'}}}}});
+
+  renderComp(ra,rb,rc);
+}
+
+// ── COMPARATIVO ────────────────────────────────────────────
+function renderComp(ra,rb,rc) {
+  if(!ra||!gel('rec-ns'))return;
+  gel('rec-ns').textContent=fmtPct(rc.ns);
+  gel('rec-z').textContent=rc.z.toFixed(2);
+  gel('rec-ei').textContent=fmt(rc.ei)+' t';
+  gel('rec-cob').textContent=fmt(rc.cob,1)+' dias';
+  gel('rec-fr').textContent=fmtPct(rc.fr);
+
+  var dims=[
+    {d:'Nível de Serviço',a:'⭐⭐⭐⭐⭐',b:'⭐⭐',c:'⭐⭐⭐⭐',p:'🔴 Alto'},
+    {d:'Rentabilidade / EBITDA',a:'⭐⭐',b:'⭐⭐⭐⭐⭐',c:'⭐⭐⭐⭐',p:'🔴 Alto'},
+    {d:'Cobertura de Estoque',a:'⭐⭐⭐⭐⭐',b:'⭐⭐',c:'⭐⭐⭐⭐',p:'🟡 Médio'},
+    {d:'Risco de Stockout',a:'Mínimo',b:'Alto',c:'Baixo',p:'🔴 Alto'},
+    {d:'Custo de Imobilização',a:'Alto',b:'Baixo',c:'Médio',p:'🟡 Médio'},
+    {d:'Flexibilidade Operacional',a:'Baixa',b:'Média',c:'Alta',p:'🟡 Médio'},
+    {d:'Recomendação',a:'Crise de serviço',b:'Excesso de caixa',c:'<strong style="color:var(--accent-yellow)">✅ Uso geral</strong>',p:'—'},
+  ];
+  gel('tbody-comp').innerHTML=dims.map(function(d){return '<tr>'+
+    '<td style="text-align:left"><strong>'+d.d+'</strong></td>'+
+    '<td style="color:var(--accent-green)">'+d.a+'</td>'+
+    '<td style="color:var(--accent-orange)">'+d.b+'</td>'+
+    '<td style="color:var(--accent-yellow)">'+d.c+'</td>'+
+    '<td>'+d.p+'</td>'+
+    '</tr>';}).join('');
+
+  dChart('chart-radar');
+  G.charts['chart-radar']=new Chart(gel('chart-radar'),{type:'radar',data:{
+    labels:['NS / Fill Rate','Rentabilidade','Cobertura','Flex. Operacional','Baixo Custo'],
+    datasets:[
+      {label:'A — Serviço',data:[ra.fr/20,2,Math.min(5,ra.cob/5),2,2],backgroundColor:'rgba(0,200,150,.12)',borderColor:'#00C896',borderWidth:2,pointBackgroundColor:'#00C896'},
+      {label:'B — Rentabilidade',data:[rb.fr/20,5,Math.min(5,rb.cob/5),3,5],backgroundColor:'rgba(255,140,0,.12)',borderColor:'#FF8C00',borderWidth:2,pointBackgroundColor:'#FF8C00'},
+      {label:'C — Balanceado',data:[rc.fr/20,4,Math.min(5,rc.cob/5),5,3.5],backgroundColor:'rgba(255,215,0,.12)',borderColor:'#FFD700',borderWidth:2,pointBackgroundColor:'#FFD700'}
+    ]
+  },options:{plugins:{legend:{labels:{color:'#C8D6E5'}}},scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.1)'},pointLabels:{color:'#C8D6E5',font:{size:11}},angleLines:{color:'rgba(255,255,255,.1)'}}}}});
+
+  dChart('chart-comp-bar');
+  G.charts['chart-comp-bar']=new Chart(gel('chart-comp-bar'),{type:'bar',data:{
+    labels:['NS Alvo (%)','Fator Z','EI/100 (t)','Cob. (dias)','Fill Rate−80 (%)'],
+    datasets:[
+      {label:'A — Serviço',data:[ra.ns,ra.z,ra.ei/100,ra.cob,ra.fr-80],backgroundColor:'rgba(0,200,150,.7)',borderRadius:5},
+      {label:'B — Rentabilidade',data:[rb.ns,rb.z,rb.ei/100,rb.cob,rb.fr-80],backgroundColor:'rgba(255,140,0,.7)',borderRadius:5},
+      {label:'C — Balanceado',data:[rc.ns,rc.z,rc.ei/100,rc.cob,rc.fr-80],backgroundColor:'rgba(255,215,0,.7)',borderRadius:5}
+    ]
+  },options:{...cOpts('Valor'),plugins:{legend:{labels:{color:'#C8D6E5'}}}}});
+}
+
+// ── CHART HELPERS ──────────────────────────────────────────
+function cOpts(yLabel){return{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8899AA',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8899AA',font:{size:10}},grid:{color:'rgba(255,255,255,.06)'},title:{display:!!yLabel,text:yLabel||'',color:'#8899AA',font:{size:10}}}}};}
+function dChart(id){if(G.charts[id]){G.charts[id].destroy();delete G.charts[id];}}
+
+// ── IMPORT/EXPORT ──────────────────────────────────────────
+function triggerImport(){gel('file-input').click();}
+function handleDrop(e){e.preventDefault();e.currentTarget.classList.remove('drag-over');var f=e.dataTransfer.files[0];if(f)processFile(f);}
+function handleDragOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function handleDragLeave(e){e.currentTarget.classList.remove('drag-over');}
+function importFile(e){var f=e.target.files[0];if(f)processFile(f);e.target.value='';}
+
+function processFile(file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var data=XLSX.utils.sheet_to_json(ws,{header:1});
+      if(data.length<2){alert('Arquivo vazio ou sem dados.');return;}
+      var hdr=data[0].map(function(h){return String(h||'').trim().toLowerCase();});
+      function fi(keys){for(var k=0;k<keys.length;k++){var i=hdr.findIndex(function(h){return h.includes(keys[k]);});if(i>=0)return i;}return -1;}
+      var iCen=fi(['centro']),iGpm=fi(['gpm']),iGpp=fi(['gpp']),iCod=fi(['cod','sku','código']);
+      var iDes=fi(['desc']),iFam=fi(['famil']),iBit=fi(['bitol']),iLt=fi(['lead','lt']);
+      var iDem=fi(['dem','demanda']),iEst=fi(['estoque','livre','est.']),iOpro=fi(['opro']);
+      var iOpla=fi(['opla']),iTr=fi(['transf']),iSig=fi(['sigma','desvio']);
+      var ns=[];
+      for(var r=1;r<data.length;r++){
+        var row=data[r];if(!row||!row[iCod])continue;
+        ns.push({
+          centro:row[iCen]||'—',gpm:row[iGpm]||'—',gpp:row[iGpp]||'—',
+          cod:String(row[iCod]),desc:row[iDes]||'—',familia:row[iFam]||'—',
+          bitola:row[iBit]||'—',lt:+(row[iLt]||30),loteMin:50,loteMinBit:20,
+          demMes:+(row[iDem]||0),estLivre:+(row[iEst]||0),remessa:0,
+          opro:+(row[iOpro]||0),opla:+(row[iOpla]||0),transf:+(row[iTr]||0),
+          sigma:+(row[iSig]||120),
+          prodPlan:[0,0,0,0,0],prodReal:[0,0],entPlan:[0,0,0,0],entReal:[0]
+        });
+      }
+      if(ns.length){G.skus=ns;recalcAll();alert('✅ '+ns.length+' SKUs importados com sucesso!');}
+      else alert('Nenhum dado válido. Use o Modelo XLS como referência.');
+    }catch(err){alert('Erro ao processar arquivo: '+err.message);}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function exportExcel(){
+  var wb=XLSX.utils.book_new();
+  var hdr=['Centro','GPM','GPP','Código SKU','Descrição','Família','Bitola','Lead Time (dias)','Lote Mín. Família','Lote Mín. Bitola','Dem. Méd. Mês (t)','Est. Livre (t)','OPRO (t)','OPLA (t)','Transf. (t)','Sigma'];
+  var data=[hdr];
+  G.skus.forEach(function(r){data.push([r.centro,r.gpm,r.gpp,r.cod,r.desc,r.familia,r.bitola,r.lt,r.loteMin,r.loteMinBit,r.demMes,r.estLivre,r.opro,r.opla,r.transf,r.sigma]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'Inputs');
+  if(G.simRes){
+    var sr=G.simRes;
+    var sim=[['Indicador','A — Serviço','B — Rentabilidade','C — Balanceado'],
+      ['NS Alvo (%)',sr.a.ns,sr.b.ns,sr.c.ns],['Fator Z',sr.a.z,sr.b.z,sr.c.z],
+      ['ES (t)',sr.a.es,sr.b.es,sr.c.es],['EC (t)',sr.a.ec,sr.b.ec,sr.c.ec],
+      ['EI (t)',sr.a.ei,sr.b.ei,sr.c.ei],['Cobertura (dias)',sr.a.cob,sr.b.cob,sr.c.cob],
+      ['Fill Rate (%)',sr.a.fr,sr.b.fr,sr.c.fr]];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sim),'Simulador');
+  }
+  XLSX.writeFile(wb,'SOE_Painel_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportXLSModel(){
+  var wb=XLSX.utils.book_new();
+  var modelo=[
+    ['Centro','GPM','GPP','Código SKU','Descrição SKU','Família de Produto','Bitola','Lead Time (dias)','Lote Mín. Família (t)','Lote Mín. Bitola (t)','Dem. Méd. Histórica Mês (t)','Estoque Livre (t)','OPRO (t)','OPLA (t)','Transf. Entrada (t)','Sigma (desvio-padrão)'],
+    ['SP','GPM-01','GPP-A','SKU-0001','Fio Máquina 5,5mm','FM','5.5',30,50,20,850,320,200,100,50,120],
+    ['MG','GPM-02','GPP-B','SKU-0002','Vergalhão 8mm CA-50','VG','8',35,80,30,1200,450,300,150,80,180]
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(modelo),'Base_Dados');
+  XLSX.writeFile(wb,'SOE_Modelo_Importacao.xlsx');
+}
+
+async function exportPDF(){
+  var {jsPDF}=window.jspdf;
+  var el=document.getElementById('tab-'+G.activeTab);
+  try{
+    var canvas=await html2canvas(el,{backgroundColor:'#0D1B2A',scale:1.5,useCORS:true,logging:false});
+    var img=canvas.toDataURL('image/jpeg',0.92);
+    var pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    var pw=pdf.internal.pageSize.getWidth();
+    var ph=pdf.internal.pageSize.getHeight();
+    pdf.addImage(img,'JPEG',0,0,pw,ph);
+    pdf.save('SOE_'+G.activeTab+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+  }catch(e){alert('Erro ao gerar PDF: '+e.message);}
+}
+
+function clearCurrentTab(){
+  if(!confirm('Limpar os dados de inputs da aba atual?'))return;
+  G.skus=[];
+  renderInputs();renderExec();renderProj();simRecalc();
+  gel('meta-skus').textContent='0';
+  gel('meta-alerts').textContent='0';
+}
+
+// ── START ──────────────────────────────────────────────────
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
